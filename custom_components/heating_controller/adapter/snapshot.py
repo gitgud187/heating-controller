@@ -66,6 +66,8 @@ class SnapshotBuilder:
         self._plant = plant
         self._rooms = rooms
         self.missing: tuple[str, ...] = ()
+        # The last numeric reading of every sensor, for the moments it reports unavailable.
+        self._last: dict[str, Reading] = {}
 
     @property
     def watched(self) -> tuple[str, ...]:
@@ -103,10 +105,23 @@ class SnapshotBuilder:
         return state
 
     def _reading(self, entity_id: str, missing: list[str]) -> Reading:
+        """
+        Read a numeric sensor.
+
+        A sensor that drops out for a moment (a Zigbee sensor reporting unavailable) keeps its
+        last value with that value's time, so it goes stale after `stale_after` exactly like a
+        sensor that stops reporting, instead of taking its room out at once.
+        """
         state = self._state(entity_id, missing)
-        if state is None:
-            return Reading(None, self._epoch())
-        return Reading(_number(state.state), state.last_reported)
+        value = None if state is None else _number(state.state)
+        if state is not None and value is not None:
+            reading = Reading(value, state.last_reported)
+            self._last[entity_id] = reading
+            return reading
+        last = self._last.get(entity_id)
+        if last is not None:
+            return last
+        return Reading(None, self._epoch() if state is None else state.last_reported)
 
     def _boiler_on(self, missing: list[str]) -> bool | None:
         switch = self._state(self._plant[CONF_BOILER_SWITCH], missing)

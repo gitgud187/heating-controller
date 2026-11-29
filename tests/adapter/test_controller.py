@@ -174,7 +174,7 @@ async def test_clear_lockout_button(hass: HomeAssistant, calls: Calls) -> None:
 
 
 async def test_problem_creates_one_issue_and_one_notification(
-    hass: HomeAssistant, calls: Calls
+    hass: HomeAssistant, calls: Calls, freezer: FrozenDateTimeFactory
 ) -> None:
     set_plant(hass)
     hass.states.async_set("sensor.bedroom_temperature", "unavailable")
@@ -188,9 +188,16 @@ async def test_problem_creates_one_issue_and_one_notification(
     hass.states.async_set("sensor.bedroom_temperature", "18.0")
     await controller(entry).async_evaluate()
     assert registry.async_get_issue(DOMAIN, "wall_invalid_bedroom") is None
+    # A dropout after a good reading keeps that reading until it is stale (20 min).
     hass.states.async_set("sensor.bedroom_temperature", "unavailable")
     await controller(entry).async_evaluate()
-    assert len(calls.notify) == 2  # a new episode
+    assert registry.async_get_issue(DOMAIN, "wall_invalid_bedroom") is None
+    freezer.tick(timedelta(minutes=21))
+    await controller(entry).async_evaluate()
+    freezer.tick(timedelta(minutes=4))
+    await controller(entry).async_evaluate()
+    bedroom = [call for call in calls.notify if "Bedroom" in call.data["message"]]
+    assert len(bedroom) == 2  # a new episode
 
 
 async def test_no_notify_service_only_issues(hass: HomeAssistant, calls: Calls) -> None:

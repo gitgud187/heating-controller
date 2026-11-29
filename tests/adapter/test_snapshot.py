@@ -123,3 +123,25 @@ async def test_without_valve_entities_the_thermostat_stands_in(hass: HomeAssista
     snapshot = SnapshotBuilder(hass, PLANT, [RoomConfig("Living", opening)]).build(dt_util.utcnow())
     assert snapshot.rooms[0].valve.position is not None
     assert snapshot.rooms[0].valve.position.value == 81.0
+
+
+async def test_a_sensor_that_drops_out_keeps_its_last_value(hass: HomeAssistant) -> None:
+    """Unavailable for a moment reads like a sensor that stopped reporting: last value, old time."""
+    set_plant(hass, bedroom_c=18.5)
+    builder = SnapshotBuilder(hass, PLANT, [RoomConfig("Bedroom", BEDROOM)])
+    first = builder.build(dt_util.utcnow()).rooms[0].wall
+    assert first.value == 18.5
+
+    hass.states.async_set("sensor.bedroom_temperature", "unavailable")
+    kept = builder.build(dt_util.utcnow()).rooms[0].wall
+    assert kept == first
+
+    hass.states.async_set("sensor.bedroom_temperature", "19.0")
+    assert builder.build(dt_util.utcnow()).rooms[0].wall.value == 19.0
+
+
+async def test_a_sensor_never_seen_reads_as_missing(hass: HomeAssistant) -> None:
+    set_plant(hass)
+    hass.states.async_set("sensor.bedroom_temperature", "unavailable")
+    builder = SnapshotBuilder(hass, PLANT, [RoomConfig("Bedroom", BEDROOM)])
+    assert builder.build(dt_util.utcnow()).rooms[0].wall.value is None
