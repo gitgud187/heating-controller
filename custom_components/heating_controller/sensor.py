@@ -309,6 +309,8 @@ class RoomSensor(RoomEntity, SensorEntity):
         if self.assessment is None or self.entity_description.key != "status":
             return None
         return {
+            # The card opens it on a tap and sets its target from its controls.
+            "thermostat": _entity_id(self._room, CONF_THERMOSTAT),
             "area_m2": self._room.get(CONF_AREA_M2),
             "current_temperature": _number_state(
                 self.hass, _entity_id(self._room, CONF_WALL_SENSOR)

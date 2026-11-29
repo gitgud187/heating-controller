@@ -100,6 +100,7 @@ async def test_a_card_can_read_the_room_and_the_thresholds(
     bedroom = hass.states.get("sensor.bedroom_status")
     assert bedroom is not None
     assert bedroom.attributes["area_m2"] == 16.0
+    assert bedroom.attributes["thermostat"] == "climate.bedroom"
     assert bedroom.attributes["current_temperature"] == 18.0
     assert bedroom.attributes["target_temperature"] == 21.0
     assert bedroom.attributes["valve_position"] == 40.0
