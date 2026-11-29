@@ -261,13 +261,22 @@ class ControllerSensor(ControllerEntity, SensorEntity):
     @property
     @override
     def extra_state_attributes(self) -> dict[str, Any] | None:
-        """The boiler sensor carries the reason, the load sensor its thresholds."""
+        """The boiler sensor carries the reason and the problems, the load sensor its thresholds."""
         last = self.controller.last
         if last is None:
             return None
         key = self.entity_description.key
         if key == "boiler":
-            return {"reason": last.reason.code.value, "message": last.reason.message}
+            return {
+                "reason": last.reason.code.value,
+                "message": last.reason.message,
+                # The problems already reported, i.e. that lasted the problem delay: a restart
+                # or a short dropout never shows up here, as it never becomes a repair issue.
+                "problems": [
+                    {"kind": p.kind.value, "room": p.room, "message": p.message}
+                    for p in self.controller.problems.active.values()
+                ],
+            }
         if key == "load":
             boiler = self.controller.config.boiler
             return {

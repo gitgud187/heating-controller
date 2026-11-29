@@ -184,6 +184,16 @@ async def test_problem_creates_one_issue_and_one_notification(
     assert len(calls.notify) == 1
     assert "Bedroom" in calls.notify[0].data["message"]
     await controller(entry).async_evaluate()
+    await hass.async_block_till_done()
+    boiler = hass.states.get("sensor.heating_controller_boiler")
+    assert boiler is not None
+    assert boiler.attributes["problems"] == [
+        {
+            "kind": "wall_invalid",
+            "room": "Bedroom",
+            "message": calls.notify[0].data["message"].removeprefix("Heating: ").rsplit(" (", 1)[0],
+        }
+    ]
     assert len(calls.notify) == 1  # same episode
     hass.states.async_set("sensor.bedroom_temperature", "18.0")
     await controller(entry).async_evaluate()
