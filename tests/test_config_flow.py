@@ -79,6 +79,22 @@ async def test_reconfigure_a_room_without_valve_entities(hass: HomeAssistant) ->
     assert dict(entry.subentries[bedroom.subentry_id].data) == plain
 
 
+async def test_a_valve_opening_number_counts_as_position(hass: HomeAssistant) -> None:
+    """A valve driven by its opening degree has a number, not a sensor, for its position."""
+    entry = make_entry()
+    entry.add_to_hass(hass)
+    bedroom = next(r for r in entry.get_subentries_of_type(SUBENTRY_ROOM) if r.title == "Bedroom")
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, SUBENTRY_ROOM),
+        context={"source": SOURCE_RECONFIGURE, "subentry_id": bedroom.subentry_id},
+    )
+    data = {key: BEDROOM[key] for key in ("thermostat", "wall_sensor", "area_m2")}
+    data["position_sensor"] = "number.bedroom_trv_valve_opening_degree"
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], data)
+    assert result["type"] is FlowResultType.ABORT
+    assert dict(entry.subentries[bedroom.subentry_id].data) == data
+
+
 async def test_version_1_rooms_are_migrated(hass: HomeAssistant, calls: Calls) -> None:
     old = BEDROOM | {"valve_profile": "moes", "mode_select": "select.bedroom_trv_mode"}
     entry = make_entry(

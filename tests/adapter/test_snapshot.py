@@ -116,3 +116,10 @@ async def test_without_valve_entities_the_thermostat_stands_in(hass: HomeAssista
     )
     assert snapshot.rooms[0].valve.heating is None
     assert snapshot.rooms[0].valve.position is not None
+
+    # The opening degree of a valve driven directly is a number entity; it reads the same.
+    hass.states.async_set("number.living_trv_valve_opening_degree", "81")
+    opening = {**room, "position_sensor": "number.living_trv_valve_opening_degree"}
+    snapshot = SnapshotBuilder(hass, PLANT, [RoomConfig("Living", opening)]).build(dt_util.utcnow())
+    assert snapshot.rooms[0].valve.position is not None
+    assert snapshot.rooms[0].valve.position.value == 81.0

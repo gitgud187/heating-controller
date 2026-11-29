@@ -39,7 +39,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
 
-def _entity(domain: str, device_class: str | None = None) -> selector.EntitySelector:
+def _entity(domain: str | list[str], device_class: str | None = None) -> selector.EntitySelector:
     if device_class is None:
         return selector.EntitySelector(selector.EntitySelectorConfig(domain=domain))
     return selector.EntitySelector(
@@ -92,7 +92,11 @@ def _room_schema(defaults: Mapping[str, Any], *, with_name: bool) -> probatio.Sc
         selector.NumberSelectorConfig(min=0.5, max=200, step=0.1, unit_of_measurement="m²")
     )
     fields[_optional(CONF_VALVE, defaults.get(CONF_VALVE))] = _entity("climate")
-    fields[_optional(CONF_POSITION_SENSOR, defaults.get(CONF_POSITION_SENSOR))] = _entity("sensor")
+    # A number counts too: a valve driven by its opening (a Sonoff TRVZB under Better Thermostat's
+    # direct valve control) has no position sensor, but its opening degree is the position.
+    fields[_optional(CONF_POSITION_SENSOR, defaults.get(CONF_POSITION_SENSOR))] = _entity(
+        ["sensor", "number"]
+    )
     return probatio.Schema(fields)
 
 

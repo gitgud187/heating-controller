@@ -82,11 +82,13 @@ def set_plant(  # noqa: PLR0913 - every knob of the fake house
     hass.states.async_set("button.boiler_heartbeat", "unknown")
     hass.states.async_set("sensor.outdoor", "0.0")
     for room, wall in (("bedroom", bedroom_c), ("living", living_c)):
-        hass.states.async_set(
-            f"climate.{room}",
-            "heat",
-            {"temperature": target_c, "window_manager": {"window_state": "off"}},
-        )
+        attributes: dict[str, object] = {
+            "temperature": target_c,
+            "window_manager": {"window_state": "off"},
+        }
+        if room == "bedroom":
+            attributes["current_humidity"] = 52
+        hass.states.async_set(f"climate.{room}", "heat", attributes)
         hass.states.async_set(f"sensor.{room}_temperature", str(wall))
     hass.states.async_set(
         "climate.bedroom_trv",

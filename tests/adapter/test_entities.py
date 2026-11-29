@@ -103,10 +103,12 @@ async def test_a_card_can_read_the_room_and_the_thresholds(
     assert bedroom.attributes["current_temperature"] == 18.0
     assert bedroom.attributes["target_temperature"] == 21.0
     assert bedroom.attributes["valve_position"] == 40.0
+    assert bedroom.attributes["current_humidity"] == 52.0
 
     living = hass.states.get("sensor.living_status")
     assert living is not None
     assert living.attributes["valve_position"] is None
+    assert living.attributes["current_humidity"] is None
 
     # Sensors that stop reporting leave the attribute empty instead of guessing.
     hass.states.async_set("sensor.bedroom_temperature", "unavailable")
@@ -120,6 +122,7 @@ async def test_a_card_can_read_the_room_and_the_thresholds(
     assert bedroom is not None
     assert bedroom.attributes["current_temperature"] is None
     assert bedroom.attributes["target_temperature"] is None
+    assert bedroom.attributes["current_humidity"] is None
     living = hass.states.get("sensor.living_status")
     assert living is not None
     assert living.attributes["current_temperature"] is None

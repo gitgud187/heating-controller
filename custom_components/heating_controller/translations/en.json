@@ -37,7 +37,7 @@
             "wall_sensor": "Wall temperature sensor",
             "area_m2": "Floor area",
             "valve": "Valve (optional, its heating state is read)",
-            "position_sensor": "Valve position sensor (optional, %)"
+            "position_sensor": "Valve position (optional, %: a sensor, or the opening degree the valve is driven with)"
           }
         },
         "reconfigure": {
@@ -48,7 +48,7 @@
             "wall_sensor": "Wall temperature sensor",
             "area_m2": "Floor area",
             "valve": "Valve (optional, its heating state is read)",
-            "position_sensor": "Valve position sensor (optional, %)"
+            "position_sensor": "Valve position (optional, %: a sensor, or the opening degree the valve is driven with)"
           }
         }
       }

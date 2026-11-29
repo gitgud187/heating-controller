@@ -319,4 +319,8 @@ class RoomSensor(RoomEntity, SensorEntity):
             "valve_position": _number_state(
                 self.hass, _entity_id(self._room, CONF_POSITION_SENSOR)
             ),
+            # Only from thermostats that report one; many do, from their own or a room sensor.
+            "current_humidity": _number_attribute(
+                self.hass, _entity_id(self._room, CONF_THERMOSTAT), "current_humidity"
+            ),
         }
