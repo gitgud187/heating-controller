@@ -42,7 +42,7 @@ from ..const import (
 )
 from ..engine.evaluate import Command, Evaluation, evaluate
 from ..engine.model import Controls
-from ..engine.overheat import track_overheat
+from ..engine.overheat import OverheatClock, track_overheat
 from ..engine.state import EngineState
 from .problems import ProblemReporter, problems_of
 
@@ -118,7 +118,7 @@ class HeatingController:
         self.controls = UserControls()
         self.last: Evaluation | None = None
         self.overheating: frozenset[str] = frozenset()
-        self._overheat_since: dict[str, datetime] = {}
+        self._overheat_since: dict[str, OverheatClock] = {}
         self.history: deque[HistoryEntry] = deque(maxlen=HISTORY_LENGTH)
         self.problems = ProblemReporter(
             hass, entry_id, plant.get(CONF_NOTIFY_SERVICE), delay=PROBLEM_DELAY

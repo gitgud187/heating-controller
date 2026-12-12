@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from .demand import RoomStatus
@@ -20,24 +21,48 @@ HEATING = frozenset(
 )
 
 
+# A room that has cooled this far below its warmest point since the clock started is not held
+# warm: the valve position can be a stale reading (a setpoint-only valve reports it only while
+# it moves), but a falling temperature is not.
+COOLING_K = 0.1
+
+
+@dataclass(frozen=True, slots=True)
+class OverheatClock:
+    """Since when a room has been over its target, and how far over at most since then."""
+
+    start: datetime
+    peak_k: float
+
+
 def track_overheat(
-    since: Mapping[str, datetime],
+    since: Mapping[str, OverheatClock],
     rooms: Iterable[RoomAssessment],
     now: datetime,
     config: OverheatConfig,
-) -> tuple[dict[str, datetime], frozenset[str]]:
+) -> tuple[dict[str, OverheatClock], frozenset[str]]:
     """
     Update when each room went over its target by more than `above_k`.
 
     Only a room whose valve is open counts: that is a valve held open. A room that is merely
-    cooling down after a setback has a closed valve. Returns the new clocks and the rooms that
-    have been over for at least `after`. A room that is not heating (excluded, thermostat off,
-    window open) loses its clock.
+    cooling down after a setback has a closed valve, and one that is visibly cooling is not held
+    warm whatever the valve position says, so its clock restarts. Returns the new clocks and the
+    rooms that have been over for at least `after`. A room that is not heating (excluded,
+    thermostat off, window open) loses its clock.
     """
-    clocks: dict[str, datetime] = {}
+    clocks: dict[str, OverheatClock] = {}
     for room in rooms:
-        over = room.error_k is not None and -room.error_k > config.above_k
-        if room.status in HEATING and room.valve.open and over:
-            clocks[room.name] = since.get(room.name, now)
-    overheating = frozenset(name for name, start in clocks.items() if now - start >= config.after)
+        if room.error_k is None or room.status not in HEATING or not room.valve.open:
+            continue
+        over_k = -room.error_k
+        if over_k <= config.above_k:
+            continue
+        previous = since.get(room.name)
+        if previous is None or over_k <= previous.peak_k - COOLING_K:
+            clocks[room.name] = OverheatClock(now, over_k)
+        else:
+            clocks[room.name] = OverheatClock(previous.start, max(previous.peak_k, over_k))
+    overheating = frozenset(
+        name for name, clock in clocks.items() if now - clock.start >= config.after
+    )
     return clocks, overheating
